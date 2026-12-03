@@ -39,3 +39,11 @@ main{padding:28px 0 50px}.filters{display:grid;grid-template-columns:repeat(4,mi
 .footer-content a{color:var(--muted);font-size:.82rem;text-decoration:none;width:fit-content}
 .footer-content a:hover{text-decoration:underline;color:var(--accent)}
 @media(max-width:560px){.site-footer{align-items:center;gap:11px}.footer-logo{width:36px !important;height:36px !important;max-width:36px !important;max-height:36px !important;flex-basis:36px !important}}
+
+/* Ampliação analítica: filtros adicionais e gráficos comparativos. */
+.filters{grid-template-columns:repeat(3,minmax(135px,1fr)) auto}
+.filters label select{width:100%;min-width:0}
+.charts .panel canvas{max-width:100%}
+#sourceChart{max-height:340px}
+@media(max-width:850px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.filters{grid-template-columns:1fr 1fr}.filters label{min-width:0}.filters select{font-size:.82rem}}
