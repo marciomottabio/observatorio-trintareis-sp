@@ -288,3 +288,6 @@ async function load(){
     el("dataStatus").textContent=error.message+" A interface está pronta, mas não exibe valores demonstrativos.";
   }
 }
+
+// Inicializa o mapa, carrega os dados e renderiza o painel.
+load();
