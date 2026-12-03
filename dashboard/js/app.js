@@ -39,12 +39,12 @@ function render(){
   const bySp={};rows.forEach(r=>bySp[speciesOf(r)]=(bySp[speciesOf(r)]||0)+1);
   el("speciesSummary").innerHTML=Object.entries(bySp).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="species-card"><strong>'+fmt(n)+'</strong><span><i>'+name+'</i></span></div>').join("")||"Sem registros para os filtros selecionados.";
   layer.clearLayers();let mapped=0;
-  rows.forEach(r=>{const lat=Number(value(r,["decimalLatitude"])),lon=Number(value(r,["decimalLongitude"]));if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+  rows.forEach(r=>{if(r.coordinateQuality && r.coordinateQuality!=="accepted")return;const lat=Number(value(r,["decimalLatitude"])),lon=Number(value(r,["decimalLongitude"]));if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
     const date=value(r,["eventDate","date"])||"Data não informada";
     const marker=L.circleMarker([lat,lon],{radius:5,weight:1,color:"#174f50",fillColor:"#d89a43",fillOpacity:.8});
     marker.bindPopup('<strong>'+speciesOf(r)+'</strong><br>'+date+'<br>GBIF ID: '+(value(r,["gbifID"])||"não informado"));layer.addLayer(marker);mapped++;
   });
-  el("mapStatus").textContent=fmt(mapped)+" registros com coordenadas";
+  el("mapStatus").textContent=fmt(mapped)+" registros mapeados · "+fmt(rows.length-mapped)+" sem coordenada validada";
 }
 async function load(){
   initMap();
@@ -58,7 +58,7 @@ async function load(){
     ["speciesFilter","yearStart","yearEnd","monthFilter"].forEach(id=>el(id).addEventListener("change",render));
     el("clearFilters").addEventListener("click",()=>{["speciesFilter","yearStart","yearEnd","monthFilter"].forEach(id=>el(id).value="");render();});
     render();el("dataStatus").textContent=fmt(records.length)+" registros no arquivo processado.";
-    const meta=await fetch(META_URL);if(meta.ok){const m=await meta.json();el("metadata").textContent="Última atualização: "+(m.generated_at||"não informada")+" · Download GBIF: "+(m.download_key||"não informado");}
+    const meta=await fetch(META_URL);if(meta.ok){const m=await meta.json();const review=m.coordinate_quality?.review_required||0;const missing=m.coordinate_quality?.missing_or_invalid||0;el("metadata").textContent="Última atualização: "+(m.generated_at||"não informada")+" · Registros: "+fmt(m.records||records.length)+" · Download GBIF: "+(m.download_key||"não informado")+" · DOI: "+(m.download_doi||"não informado")+" · Coordenadas em revisão: "+fmt(review+missing);}
   }catch(error){el("mapStatus").textContent="Dados ainda não publicados";el("dataStatus").textContent=error.message+" A interface está pronta, mas não exibe valores demonstrativos.";}
 }
 document.addEventListener("DOMContentLoaded",load);
