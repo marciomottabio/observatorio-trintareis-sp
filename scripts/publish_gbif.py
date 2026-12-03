@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Valida uma extração GBIF e gera os arquivos consumidos pelo dashboard.
 
+Inclui metadados do catálogo GBIF para cada datasetKey encontrado na extração.
+
 Mantém todos os registros validados. Coordenadas sinalizadas por problemas
 geoespaciais são preservadas nos dados, mas marcadas para não serem plotadas.
 """
