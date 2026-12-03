@@ -57,7 +57,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed/occurrences.json data/processed/metadata.json
+          git add -f data/processed/occurrences.json data/processed/metadata.json
           if git diff --cached --quiet; then
             echo "Os dados processados não mudaram; nenhuma publicação necessária."
           else
