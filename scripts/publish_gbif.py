@@ -24,10 +24,14 @@ SISBIO_DOI = "10.71819/wrldzz"
 
 
 def main() -> None:
-    candidates = [RAW / "occurrence.txt", RAW / "occurrence.csv"]
-    source = next((p for p in candidates if p.exists()), None)
+    candidates = sorted(
+        p for p in RAW.glob("*")
+        if p.is_file() and p.suffix.lower() in {".txt", ".csv"}
+        and not p.name.startswith("gbif-")
+    )
+    source = candidates[0] if candidates else None
     if source is None:
-        raise SystemExit("Não encontrei occurrence.txt/csv em data/raw.")
+        raise SystemExit("Não encontrei tabela de ocorrências TXT/CSV em data/raw.")
     df = pd.read_csv(source, sep="\t", low_memory=False, dtype={"gbifID": "string"})
     required = {
         "gbifID", "species", "countryCode", "stateProvince",
