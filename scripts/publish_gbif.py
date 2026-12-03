@@ -28,7 +28,7 @@ SISBIO_DOI = "10.71819/wrldzz"
 IBGE_API = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/35/municipios"
 FALLBACK_SP_MUNICIPALITIES = {
     "Bananal", "Bertioga", "Cananéia", "Caraguatatuba", "Cubatão",
-    "Guararema", "Guarujá", "Iguape", "Ilha Comprida", "Ilhabela",
+    "Guararema", "Guarujá", "Iguape", "Ilha Comprida", "Ilhabela", "Jundiaí",
     "Itanhaém", "Itariri", "Mongaguá", "Pindamonhangaba", "Peruíbe",
     "Praia Grande", "Promissão", "Santos", "São Bernardo do Campo",
     "São Sebastião", "São Vicente", "Ubarana", "Ubatuba",
@@ -61,10 +61,10 @@ def assign_municipalities(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         df[col] = df[col].fillna("").astype(str).str.strip()
 
     resolved, sources, statuses = [], [], []
-    for row in df.itertuples(index=False):
-        municipality = getattr(row, "municipality", "") or ""
-        county = getattr(row, "county", "") or ""
-        level2 = getattr(row, "level2Name", "") or ""
+    for _, row in df.iterrows():
+        municipality = str(row.get("municipality") or "").strip()
+        county = str(row.get("county") or "").strip()
+        level2 = str(row.get("level2Name") or "").strip()
         supplied = [v for v in (municipality, county) if v]
         if len(set(supplied)) > 1 or (supplied and level2 and supplied[0] != level2):
             resolved.append("")
@@ -75,10 +75,10 @@ def assign_municipalities(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         candidate = municipality or county
         source = "municipality" if municipality else ("county" if county else "")
         if not candidate and level2:
-            gid_value = getattr(row, "level2Gid", "")
-            quality_value = getattr(row, "coordinateQuality", "")
-            gid = str(gid_value) if pd.notna(gid_value) else ""
-            coordinate_quality = str(quality_value) if pd.notna(quality_value) else ""
+            gid_value = row.get("level2Gid")
+            quality_value = row.get("coordinateQuality")
+            gid = str(gid_value).strip() if pd.notna(gid_value) else ""
+            coordinate_quality = str(quality_value).strip() if pd.notna(quality_value) else ""
             if gid.startswith("BRA.25.") and coordinate_quality == "accepted":
                 candidate, source = level2, "level2Name (GBIF)"
             else:
@@ -170,6 +170,17 @@ def main() -> None:
     df.loc[~has_coordinates, "coordinateQuality"] = "missing_or_invalid"
     df.loc[coordinate_review & has_coordinates, "coordinateQuality"] = "review_required"
     df, municipality_metadata = assign_municipalities(df)
+    eligible_level2 = (
+        df["level2Gid"].fillna("").astype(str).str.startswith("BRA.25.")
+        & df["level2Name"].fillna("").astype(str).ne("")
+        & df["coordinateQuality"].eq("accepted")
+    ).sum() if {"level2Gid", "level2Name"}.issubset(df.columns) else 0
+    if eligible_level2 and municipality_metadata["records_with_validated_municipality"] == 0:
+        raise SystemExit(
+            "Falha na classificação municipal: há registros level2Name/level2Gid "
+            "e coordenadas aprovadas, mas nenhum município foi validado. "
+            "Publicação bloqueada para evitar indicador municipal zerado."
+        )
 
     OUT.mkdir(parents=True, exist_ok=True)
     records = json.loads(df.to_json(orient="records", force_ascii=False))
