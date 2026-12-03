@@ -65,17 +65,38 @@ def main() -> int:
         "checklistKey": CHECKLIST_KEY,
         "predicate": predicate(),
     }
+    # Diagnóstico de conectividade pública antes da operação autenticada.
+    health = requests.get(
+        f"{API}/occurrence/search", params={"limit": 1}, timeout=30
+    )
+    print(
+        f"GBIF preflight GET: HTTP {health.status_code}; "
+        f"URL={health.url}; servidor={health.headers.get('Server', 'n/d')}",
+        flush=True,
+    )
+    health.raise_for_status()
+
     response = requests.post(
         f"{API}/occurrence/download/request",
         json=request_body,
         auth=(user, password),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
         timeout=60,
     )
     if not response.ok:
+        safe_headers = {
+            k: response.headers.get(k)
+            for k in ("Server", "Content-Type", "Date", "Via", "X-Request-Id")
+            if response.headers.get(k)
+        }
+        history = [
+            {"status": r.status_code, "url": r.url}
+            for r in response.history
+        ]
         raise RuntimeError(
             f"GBIF respondeu HTTP {response.status_code} em {response.url}. "
-            f"Resposta: {response.text[:2000]}"
+            f"Método={response.request.method}; redirecionamentos={history}; "
+            f"cabeçalhos={safe_headers}; resposta={response.text[:2000]!r}"
         )
     download_key = response.text.strip().strip('"')
 
