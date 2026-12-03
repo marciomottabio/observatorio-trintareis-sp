@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Solicita e baixa um download GBIF; não publica dados sem validação.
+"""Solicita um download GBIF, extrai o SIMPLE_CSV e produz diagnóstico.
 
-A consulta usa filtros COUNTRY, STATE_PROVINCE e OCCURRENCE_STATUS.
-A seleção taxonômica deve ser validada contra a checklist e versão usadas
-na extração de referência antes de ativar o workflow de produção.
+Os dados baixados são candidatos e não são publicados no dashboard
+automaticamente. A comparação inicial usa o CSV de referência de 3.249
+registros e deve ser interpretada considerando possíveis atualizações GBIF.
 """
 from __future__ import annotations
 
@@ -11,16 +11,27 @@ import json
 import os
 import sys
 import time
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
 import requests
 
 API = "https://api.gbif.org/v1"
-# Checklist associada à extração original, sujeita à confirmação da versão.
 CHECKLIST_KEY = "7ddf754f-d193-4cc9-b351-99906754a03b"
-# IDs do campo taxonKey da referência. Preservados sem equivalência presumida.
-TAXON_KEYS = ["7BTFT", "6ZSD6", "B7856", "6ZSD8"]
+
+# Três táxons selecionados na extração original (COL XR).
+# No CSV de ocorrência, taxonKey pode exibir sinônimos; speciesKey
+# identifica o conceito de espécie aceito.
+TAXON_KEYS = ["7BTFT", "6ZSD6", "7C5FF"]
+
+REFERENCE_TOTAL = 3249
+REFERENCE_SPECIES = {
+    "Thalasseus maximus": 2445,
+    "Sterna hirundinacea": 683,
+    "Thalasseus acuflavidus": 121,
+}
 
 def predicate() -> dict:
     return {
@@ -32,7 +43,7 @@ def predicate() -> dict:
             {
                 "type": "in",
                 "key": "TAXON_KEY",
-                "values": TAXON_KEYS,
+                "value": TAXON_KEYS,
                 "checklistKey": CHECKLIST_KEY,
             },
         ],
@@ -56,6 +67,7 @@ def main() -> int:
         f"{API}/occurrence/download/request",
         json=request_body,
         auth=(user, password),
+        headers={"Content-Type": "application/json"},
         timeout=60,
     )
     response.raise_for_status()
@@ -65,13 +77,12 @@ def main() -> int:
     status = None
     while time.time() < deadline:
         status_response = requests.get(
-            f"{API}/occurrence/download/{download_key}",
-            timeout=60,
+            f"{API}/occurrence/download/{download_key}", timeout=60
         )
         status_response.raise_for_status()
         status = status_response.json()
         state = status.get("status")
-        print(f"Download {download_key}: {state}")
+        print(f"Download {download_key}: {state}", flush=True)
         if state == "SUCCEEDED":
             break
         if state in {"CANCELLED", "FAILED"}:
@@ -81,8 +92,7 @@ def main() -> int:
         raise TimeoutError(f"Tempo esgotado aguardando download {download_key}")
 
     zip_response = requests.get(
-        f"{API}/occurrence/download/request/{download_key}.zip",
-        timeout=180,
+        f"{API}/occurrence/download/request/{download_key}.zip", timeout=180
     )
     zip_response.raise_for_status()
     raw_dir = Path("data/raw")
@@ -90,27 +100,71 @@ def main() -> int:
     zip_path = raw_dir / f"gbif-{download_key}.zip"
     zip_path.write_bytes(zip_response.content)
 
-    import zipfile
     with zipfile.ZipFile(zip_path) as archive:
-        csv_names = [n for n in archive.namelist() if n.lower().endswith(".csv")]
-        if not csv_names:
-            raise RuntimeError("O ZIP GBIF não contém arquivo CSV.")
-        archive.extract(csv_names[0], raw_dir)
-        extracted_csv = raw_dir / csv_names[0]
+        candidates = [
+            n for n in archive.namelist()
+            if Path(n).name.lower() in {"occurrence.txt", "occurrence.csv"}
+        ]
+        if not candidates:
+            candidates = [
+                n for n in archive.namelist()
+                if n.lower().endswith((".txt", ".csv"))
+                and "citation" not in n.lower()
+                and "dataset" not in n.lower()
+            ]
+        if not candidates:
+            raise RuntimeError(f"Não encontrei tabela de ocorrências no ZIP: {archive.namelist()}")
+        member = candidates[0]
+        extracted_path = raw_dir / Path(member).name
+        extracted_path.write_bytes(archive.read(member))
 
-    metadata = {
+    # GBIF SIMPLE_CSV é tabulado; ocorrência.txt é a tabela principal.
+    df = pd.read_csv(extracted_path, sep="\t", low_memory=False, dtype={"gbifID": "string"})
+    if df.empty:
+        raise RuntimeError("A extração GBIF retornou zero registros.")
+
+    species_col = "species" if "species" in df.columns else "scientificName"
+    species_counts = (
+        df[species_col].fillna("Não informado").value_counts().to_dict()
+        if species_col in df.columns else {}
+    )
+    report = {
         "download_key": download_key,
         "download_url": f"https://www.gbif.org/occurrence/download/{download_key}",
+        "doi": status.get("doi"),
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "status": status,
+        "records_returned": int(len(df)),
+        "species_records": {str(k): int(v) for k, v in species_counts.items()},
+        "stateProvince_counts": (
+            {str(k): int(v) for k, v in df["stateProvince"].fillna("Não informado").value_counts().items()}
+            if "stateProvince" in df.columns else {}
+        ),
+        "countryCode_counts": (
+            {str(k): int(v) for k, v in df["countryCode"].fillna("Não informado").value_counts().items()}
+            if "countryCode" in df.columns else {}
+        ),
+        "reference_comparison": {
+            "reference_total": REFERENCE_TOTAL,
+            "difference_records": int(len(df) - REFERENCE_TOTAL),
+            "reference_species": REFERENCE_SPECIES,
+            "note": "Diferenças devem ser examinadas; registros atuais podem ter sido adicionados, atualizados ou removidos no GBIF."
+        },
         "request": request_body,
-        "extracted_csv": str(extracted_csv),
-        "note": "Aguardando validação contra CSV de referência; não publicar sem aprovação.",
+        "extracted_file": str(extracted_path),
+        "publication_status": "candidate_not_published",
     }
-    Path("data/raw/latest-download-metadata.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(f"Download salvo em {zip_path}")
+    report_path = raw_dir / "latest-download-metadata.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "download_key": download_key,
+        "records_returned": report["records_returned"],
+        "species_records": report["species_records"],
+        "stateProvince_counts": report["stateProvince_counts"],
+        "doi": report["doi"],
+        "reference_total": REFERENCE_TOTAL,
+    }, ensure_ascii=False, indent=2), flush=True)
+    print("Extração salva como candidata; não foi publicada no dashboard.", flush=True)
     return 0
 
 if __name__ == "__main__":
