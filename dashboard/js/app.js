@@ -7,7 +7,7 @@ const SPECIES_COLORS = {
   "Thalasseus acuflavidus": "#d89a43",
   "Sterna hirundinacea": "#5575a5"
 };
-let records = [], map, layer, yearChart, monthChart, monthSpeciesChart, sourceChart;
+let records = [], datasetNames = {}, map, layer, yearChart, monthChart, monthSpeciesChart, sourceChart;
 
 const el = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("pt-BR").format(n ?? 0);
@@ -94,7 +94,20 @@ function monthOf(r){
   const m=Number(String(d).slice(5,7));return m>=1&&m<=12?m:null;
 }
 function speciesOf(r){return value(r,["species","scientificName"])||"Não informado";}
-function sourceOf(r){return value(r,["datasetName"])||"Fonte não identificada";}
+function sourceOf(r){
+  return value(r,["datasetName"])||datasetNames[value(r,["datasetKey"])]||"Fonte não identificada";
+}
+function sourceLabel(name){
+  const n=String(name||"");
+  if(n.includes("eBird"))return "eBird";
+  if(n.includes("iNaturalist"))return "iNaturalist";
+  if(n.includes("SISBio"))return "ICMBio/SISBio";
+  if(n.includes("Observation.org"))return "Observation.org";
+  if(n.includes("ZUEC-AVE"))return "ZUEC-AVE";
+  if(n.includes("TotalEnergies"))return "TotalEnergies/PMBM";
+  if(n.includes("AMNH"))return "AMNH";
+  return n;
+}
 function municipalityOf(r){return value(r,["municipalityName"]);}
 function filtered(){
   const sp=el("speciesFilter").value, ys=Number(el("yearStart").value)||null,
@@ -161,7 +174,7 @@ function renderCharts(rows){
   yearChart=makeChart(el("yearChart"),yearLabels,[{label:"Registros",data:yearLabels.map(y=>years[y]),backgroundColor:"rgba(23,107,103,.55)",borderColor:"#176b67",borderWidth:1}]);
   monthChart=makeChart(el("monthChart"),MONTHS,[{label:"Registros",data:months,backgroundColor:"rgba(216,154,67,.65)",borderColor:"#d89a43",borderWidth:1}]);
   monthSpeciesChart=makeChart(el("monthSpeciesChart"),MONTHS,monthSpecies,{type:"line",legend:true,extra:{scales:{x:{},y:{beginAtZero:true,ticks:{precision:0}}}}});
-  sourceChart=makeChart(el("sourceChart"),sourceEntries.map(x=>x[0]),[{label:"Registros",data:sourceEntries.map(x=>x[1]),backgroundColor:"rgba(85,117,165,.65)",borderColor:"#5575a5",borderWidth:1}],{
+  sourceChart=makeChart(el("sourceChart"),sourceEntries.map(x=>sourceLabel(x[0])),[{label:"Registros",data:sourceEntries.map(x=>x[1]),backgroundColor:"rgba(85,117,165,.65)",borderColor:"#5575a5",borderWidth:1}],{
     legend:false,extra:{indexAxis:"y",scales:{x:{beginAtZero:true,ticks:{precision:0}},y:{ticks:{autoSkip:false}}}}
   });
 }
@@ -208,24 +221,33 @@ function populateFilters(){
 async function load(){
   initMap();
   try{
-    const response=await fetch(DATA_URL);if(!response.ok)throw new Error("Arquivo de ocorrências ainda não publicado.");
-    const data=await response.json();records=Array.isArray(data)?data:(data.records||[]);
+    const response=await fetch(DATA_URL);
+    if(!response.ok)throw new Error("Arquivo de ocorrências ainda não publicado.");
+    const data=await response.json();
+    records=Array.isArray(data)?data:(data.records||[]);
+    try{
+      const meta=await fetch(META_URL);
+      if(meta.ok){
+        const m=await meta.json();
+        datasetNames=Object.fromEntries((m.dataset_sources||[]).map(source=>[source.dataset_key,source.title]));
+        const review=m.coordinate_quality?.review_required||0;
+        const missing=m.coordinate_quality?.missing_or_invalid||0;
+        el("metadata").textContent="Última atualização: "+(m.generated_at||"não informada")+" · Registros: "+fmt(m.records||records.length)+" · Download GBIF: "+(m.download_key||"não informado")+" · DOI: "+(m.download_doi||"não informado")+" · Coordenadas em revisão ou ausentes: "+fmt(review+missing);
+        renderTransparency(m);
+      }
+    }catch(metaError){
+      el("metadata").textContent="Metadados complementares indisponíveis nesta sessão.";
+    }
     populateFilters();
     ["speciesFilter","yearStart","yearEnd","monthFilter","sourceFilter","municipalityFilter"].forEach(id=>el(id).addEventListener("change",render));
     el("clearFilters").addEventListener("click",()=>{
       ["speciesFilter","yearStart","yearEnd","monthFilter","sourceFilter","municipalityFilter"].forEach(id=>el(id).value="");
       render();
     });
-    render();el("dataStatus").textContent=fmt(records.length)+" registros no arquivo processado.";
-    const meta=await fetch(META_URL);
-    if(meta.ok){
-      const m=await meta.json(),review=m.coordinate_quality?.review_required||0,missing=m.coordinate_quality?.missing_or_invalid||0;
-      el("metadata").textContent="Última atualização: "+(m.generated_at||"não informada")+" · Registros: "+fmt(m.records||records.length)+" · Download GBIF: "+(m.download_key||"não informado")+" · DOI: "+(m.download_doi||"não informado")+" · Coordenadas em revisão ou ausentes: "+fmt(review+missing);
-      renderTransparency(m);
-    }
+    render();
+    el("dataStatus").textContent=fmt(records.length)+" registros no arquivo processado.";
   }catch(error){
     el("mapStatus").textContent="Dados ainda não publicados";
     el("dataStatus").textContent=error.message+" A interface está pronta, mas não exibe valores demonstrativos.";
   }
 }
-document.addEventListener("DOMContentLoaded",load);
