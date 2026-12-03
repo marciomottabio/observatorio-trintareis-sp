@@ -111,12 +111,13 @@ def main() -> None:
             "record_count": count,
             "doi": item.get("doi"),
             "license": item.get("license"),
-            "license_label": {
-                "CC_BY_4_0": "CC BY 4.0",
-                "CC_BY_NC_4_0": "CC BY-NC 4.0",
-                "CC0_1_0": "CC0 1.0",
-                "CC_BY_NC_ND_4_0": "CC BY-NC-ND 4.0",
-            }.get(item.get("license"), item.get("license") or "Não informado nos metadados"),
+            "license_label": (
+                "CC BY-NC-ND 4.0" if "by-nc-nd/4.0" in str(item.get("license", "")).lower()
+                else "CC BY-NC 4.0" if "by-nc/4.0" in str(item.get("license", "")).lower()
+                else "CC BY 4.0" if "licenses/by/4.0" in str(item.get("license", "")).lower()
+                else "CC0 1.0" if "publicdomain/zero/1.0" in str(item.get("license", "")).lower()
+                else item.get("license") or "Não informado nos metadados"
+            ),
             "publisher": organization.get("title") or organization.get("endorsedBy") or None,
             "dataset_url": f"https://www.gbif.org/dataset/{key}",
             "homepage": item.get("homepage"),
@@ -142,7 +143,10 @@ def main() -> None:
     issue_counts = {}
     for token in ("GEODETIC_DATUM_INVALID", "SUSPECTED_NEGATED_LONGITUDE"):
         issue_counts[token] = int(issues.str.contains(token, regex=False).sum())
-    dates = pd.to_datetime(df["eventDate"], errors="coerce") if "eventDate" in df else pd.Series(dtype="datetime64[ns]")
+    # GBIF pode exportar datas completas, datas parciais e intervalos.
+    # Para resumir a cobertura temporal, interpreta o início da data/intervalo.
+    date_values = df["eventDate"].fillna("").astype(str).str.slice(0, 10) if "eventDate" in df else pd.Series(dtype="string")
+    dates = pd.to_datetime(date_values, format="mixed", errors="coerce", utc=True)
     metadata = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "download_key": download_meta.get("download_key"),
