@@ -62,5 +62,6 @@ jobs:
             echo "Os dados processados não mudaram; nenhuma publicação necessária."
           else
             git commit -m "Atualiza dados de ocorrência do GBIF"
+            git pull --rebase origin main
             git push
           fi
