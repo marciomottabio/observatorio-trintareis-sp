@@ -25,6 +25,12 @@
       <label>Espécie
         <select id="speciesFilter"><option value="">Todas as espécies</option></select>
       </label>
+      <label>Município
+        <select id="municipalityFilter"><option value="">Todos os municípios</option></select>
+      </label>
+      <label>Fonte dos dados
+        <select id="sourceFilter"><option value="">Todas as fontes</option></select>
+      </label>
       <label>Ano inicial
         <select id="yearStart"><option value="">Todos</option></select>
       </label>
@@ -62,6 +68,16 @@
     <section class="charts">
       <article class="panel"><p class="eyebrow">DINÂMICA TEMPORAL</p><h2>Registros por ano</h2><canvas id="yearChart" height="230"></canvas></article>
       <article class="panel"><p class="eyebrow">SAZONALIDADE</p><h2>Registros por mês</h2><canvas id="monthChart" height="230"></canvas></article>
+    </section>
+
+    <section class="charts">
+      <article class="panel"><p class="eyebrow">COMPARAÇÃO ENTRE ESPÉCIES</p><h2>Sazonalidade por espécie</h2><canvas id="monthSpeciesChart" height="260"></canvas><p class="note">Distribuição mensal dos registros disponíveis. Diferenças também podem refletir variações no esforço e na cobertura de observação.</p></article>
+      <article class="panel"><p class="eyebrow">CIÊNCIA CIDADÃ E MONITORAMENTO</p><h2>Registros por fonte de dados</h2><canvas id="sourceChart" height="260"></canvas><p class="note">A fonte identifica o conjunto de dados que publicou cada ocorrência no GBIF.</p></article>
+    </section>
+
+    <section class="charts">
+      <article class="panel"><p class="eyebrow">DISTRIBUIÇÃO GEOGRÁFICA</p><h2>Municípios com mais registros</h2><canvas id="municipalityChart" height="300"></canvas><p class="note">Exibe os 15 municípios com maior número de ocorrências no recorte selecionado. Contagens baseadas em municípios validados pelo IBGE.</p></article>
+      <article class="panel"><p class="eyebrow">SÉRIE HISTÓRICA</p><h2>Registros por década e espécie</h2><canvas id="decadeChart" height="300"></canvas><p class="note">Agrupamento por década para facilitar a leitura da série histórica. Décadas recentes podem refletir maior esforço de amostragem e expansão das plataformas digitais.</p></article>
     </section>
 
     <section class="panel">
