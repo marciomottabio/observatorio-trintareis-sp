@@ -29,3 +29,5 @@ main{padding:28px 0 50px}.filters{display:grid;grid-template-columns:repeat(4,mi
 @media(max-width:520px){.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quality-card{padding:10px}.quality-card strong{font-size:1.25rem}}
 
 .dataset-doi{display:block;font-size:.68rem;color:var(--accent);margin-top:2px}
+
+.municipality-table{width:100%;border-collapse:collapse;font-size:.84rem}.municipality-table th,.municipality-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.municipality-table .numeric{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
