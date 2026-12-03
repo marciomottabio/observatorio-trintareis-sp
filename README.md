@@ -20,8 +20,8 @@ Recorte geográfico: registros do estado de São Paulo, Brasil.
 ## Atualização e publicação dos dados
 
 O workflow `.github/workflows/atualizar-gbif.yml`:
-1. solicita um novo download autenticado à API do GBIF;
-2. aguarda a conclusão e extrai a tabela de ocorrências;
+1. solicita um novo download autenticado à API do GBIF em formato Darwin Core Archive (DwC-A);
+2. aguarda a conclusão e extrai occurrence.txt, preservando os campos Darwin Core e os campos administrativos enriquecidos pelo GBIF;
 3. valida os campos essenciais, unicidade de `gbifID`, país, estado, status e os três táxons esperados;
 4. aplica limites mínimos de registros baseados na extração de referência (3.249 registros; 2.445 *T. maximus*, 683 *S. hirundinacea* e 121 *T. acuflavidus*);
 5. prepara `data/processed/occurrences.json` e `metadata.json`;
@@ -38,6 +38,10 @@ Para executar manualmente, acesse **Actions → Atualizar e publicar dados GBIF 
 - Os registros são preservados, inclusive quando há mais de um registro na mesma data e coordenadas. Não é realizada deduplicação automática com base apenas em data e posição.
 - Coordenadas com problemas assinalados pelo GBIF (`GEODETIC_DATUM_INVALID` ou `SUSPECTED_NEGATED_LONGITUDE`) permanecem na base, mas não são plotadas no mapa até revisão. Registros sem coordenadas ou com valores inválidos também não são plotados.
 - A contagem de registros e os gráficos incluem todos os registros aprovados, inclusive aqueles cujas coordenadas foram retiradas temporariamente do mapa.
+- A identificação municipal é processada a partir de `municipality` e `county`; na ausência desses campos, `level2Name` só é aceito como georreferência administrativa do GBIF quando `level2Gid` identifica o estado de São Paulo e `coordinateQuality` é `accepted`.
+- Os nomes municipais são confrontados com a API de Localidades do IBGE para a UF 35. Se a API estiver indisponível, o processamento utiliza uma lista de contingência restrita aos municípios identificados na extração atual.
+- Divergências entre `municipality`, `county` e `level2Name`, nomes não reconhecidos pelo IBGE e georreferências não validadas não recebem atribuição municipal. Os campos originais são preservados no JSON.
+- A tabela municipal do dashboard distingue a origem da identificação (`municipality`, `county` ou `level2Name (GBIF)`). A contagem é de registros, não de indivíduos.
 - A validação automática impede publicar extrações vazias, com identificadores GBIF ausentes/duplicados, país/estado divergentes, status inesperado, táxons fora do escopo ou contagens abaixo dos limites históricos.
 - A primeira atualização foi comparada integralmente por `gbifID` com o arquivo de referência: os 3.249 registros de referência estavam presentes e foram identificados 98 registros adicionais de *T. acuflavidus*.
 
