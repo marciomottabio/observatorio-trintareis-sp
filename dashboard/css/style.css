@@ -31,3 +31,11 @@ main{padding:28px 0 50px}.filters{display:grid;grid-template-columns:repeat(4,mi
 .dataset-doi{display:block;font-size:.68rem;color:var(--accent);margin-top:2px}
 
 .municipality-table{width:100%;border-collapse:collapse;font-size:.84rem}.municipality-table th,.municipality-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.municipality-table .numeric{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.site-footer{display:flex;align-items:center;gap:18px;padding:26px 0;margin-top:28px}
+.footer-logo{display:block;width:76px;height:76px;object-fit:contain;flex:0 0 auto}
+.footer-content{display:flex;flex-direction:column;gap:5px}
+.footer-content strong{color:var(--ink);font-size:.88rem;font-weight:650}
+.footer-content a{color:var(--muted);font-size:.82rem;text-decoration:none;width:fit-content}
+.footer-content a:hover{text-decoration:underline;color:var(--accent)}
+@media(max-width:560px){.site-footer{align-items:flex-start;gap:13px}.footer-logo{width:62px;height:62px}}
