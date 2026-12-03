@@ -75,8 +75,10 @@ def assign_municipalities(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         candidate = municipality or county
         source = "municipality" if municipality else ("county" if county else "")
         if not candidate and level2:
-            gid = str(getattr(row, "level2Gid", "") or "")
-            coordinate_quality = str(getattr(row, "coordinateQuality", "") or "")
+            gid_value = getattr(row, "level2Gid", "")
+            quality_value = getattr(row, "coordinateQuality", "")
+            gid = str(gid_value) if pd.notna(gid_value) else ""
+            coordinate_quality = str(quality_value) if pd.notna(quality_value) else ""
             if gid.startswith("BRA.25.") and coordinate_quality == "accepted":
                 candidate, source = level2, "level2Name (GBIF)"
             else:
