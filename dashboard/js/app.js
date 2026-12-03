@@ -76,6 +76,33 @@ function filtered(){
   const sp=el("speciesFilter").value, ys=Number(el("yearStart").value)||null, ye=Number(el("yearEnd").value)||null, mo=Number(el("monthFilter").value)||null;
   return records.filter(r=>{const y=yearOf(r),m=monthOf(r);return (!sp||speciesOf(r)===sp)&&(!ys||!y||y>=ys)&&(!ye||!y||y<=ye)&&(!mo||m===mo);});
 }
+function renderMunicipalityTable(rows){
+  const tbody=el("municipalityRows");
+  if(!tbody)return;
+  tbody.replaceChildren();
+  const grouped=new Map();
+  rows.forEach(r=>{
+    const name=value(r,["municipalityName"]);
+    if(!name)return;
+    if(!grouped.has(name))grouped.set(name,{count:0,sources:{}});
+    const item=grouped.get(name);item.count++;
+    const source=value(r,["municipalitySource"])||"Não informado";
+    item.sources[source]=(item.sources[source]||0)+1;
+  });
+  [...grouped.entries()].sort((a,b)=>b[1].count-a[1].count||a[0].localeCompare(b[0],"pt-BR")).forEach(([name,item])=>{
+    const tr=document.createElement("tr");
+    const city=document.createElement("td");city.textContent=name;
+    const count=document.createElement("td");count.className="numeric";count.textContent=fmt(item.count);
+    const source=document.createElement("td");
+    source.textContent=Object.entries(item.sources).map(([k,v])=>k+": "+fmt(v)).join(" · ");
+    tr.append(city,count,source);tbody.append(tr);
+  });
+  const status=el("municipalityStatus");
+  if(status)status.textContent=grouped.size
+    ? grouped.size+" municípios validados · "+fmt([...grouped.values()].reduce((s,x)=>s+x.count,0))+" registros com identificação municipal."
+    : "Não há municípios validados para os filtros selecionados.";
+}
+
 function chart(canvas,labels,data,type="bar"){
   return new Chart(canvas,{type,data:{labels,datasets:[{label:"Registros",data,borderWidth:2,tension:.25,backgroundColor:"rgba(23,107,103,.55)",borderColor:"#176b67"}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
 }
@@ -83,9 +110,10 @@ function render(){
   const rows=filtered();
   const species=[...new Set(rows.map(speciesOf))];
   const individuals=rows.reduce((s,r)=>s+(Number(value(r,["individualCount"]))||0),0);
-  const municipalities=new Set(rows.map(r=>value(r,["municipality"])).filter(Boolean));
+  const municipalities=new Set(rows.map(r=>value(r,["municipalityName"])).filter(Boolean));
   el("kpiRecords").textContent=fmt(rows.length);el("kpiSpecies").textContent=fmt(species.length);
-  el("kpiIndividuals").textContent=fmt(individuals);el("kpiMunicipalities").textContent=municipalities.size?fmt(municipalities.size):"—";
+  el("kpiIndividuals").textContent=fmt(individuals);el("kpiMunicipalities").textContent=fmt(municipalities.size);
+  renderMunicipalityTable(rows);
   const years={};rows.forEach(r=>{const y=yearOf(r);if(y)years[y]=(years[y]||0)+1;});
   const months=Array(12).fill(0);rows.forEach(r=>{const m=monthOf(r);if(m)months[m-1]++;});
   if(yearChart)yearChart.destroy();if(monthChart)monthChart.destroy();
