@@ -27,6 +27,7 @@ function renderTransparency(meta){
     titleLink.target="_blank";titleLink.rel="noopener";titleLink.textContent=source.title||"Conjunto sem título no catálogo";
     titleCell.append(titleLink);
     const key=document.createElement("small");key.className="dataset-key";key.textContent=source.dataset_key||"";titleCell.append(key);
+    if(source.doi){const doi=document.createElement("a");doi.className="dataset-doi";doi.href="https://doi.org/"+source.doi;doi.target="_blank";doi.rel="noopener";doi.textContent="DOI: "+source.doi;titleCell.append(doi);}
     const publisher=document.createElement("td");publisher.textContent=source.publisher||"Não informado";
     const count=document.createElement("td");count.className="numeric";count.textContent=fmt(source.record_count);
     const license=document.createElement("td");license.textContent=source.license_label||"Não informada";
