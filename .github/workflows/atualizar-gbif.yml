@@ -1,0 +1,40 @@
+name: Atualizar GBIF (validação inicial pendente)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Verificar credenciais
+        env:
+          GBIF_USER: ${{ secrets.GBIF_USER }}
+          GBIF_PASSWORD: ${{ secrets.GBIF_PASSWORD }}
+          GBIF_EMAIL: ${{ secrets.GBIF_EMAIL }}
+        run: |
+          test -n "$GBIF_USER" || (echo "GBIF_USER não configurado" && exit 1)
+          test -n "$GBIF_PASSWORD" || (echo "GBIF_PASSWORD não configurado" && exit 1)
+          test -n "$GBIF_EMAIL" || (echo "GBIF_EMAIL não configurado" && exit 1)
+      - name: Solicitar download GBIF
+        env:
+          GBIF_USER: ${{ secrets.GBIF_USER }}
+          GBIF_PASSWORD: ${{ secrets.GBIF_PASSWORD }}
+          GBIF_EMAIL: ${{ secrets.GBIF_EMAIL }}
+        run: python scripts/gbif_download.py
+      - name: Guardar extração como artefato para inspeção
+        uses: actions/upload-artifact@v4
+        with:
+          name: gbif-download-candidate
+          path: data/raw/
+          retention-days: 30
