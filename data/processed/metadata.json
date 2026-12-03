@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-03T02:04:47.081262+00:00",
-  "download_key": "0029927-261118162104854",
-  "download_doi": "10.15468/dl.4hnt6m",
-  "download_url": "https://www.gbif.org/occurrence/download/0029927-261118162104854",
+  "generated_at": "2026-12-03T02:18:35.757920+00:00",
+  "download_key": "0029952-261118162104854",
+  "download_doi": "10.15468/dl.9wmz5a",
+  "download_url": "https://www.gbif.org/occurrence/download/0029952-261118162104854",
   "records": 3347,
   "species_records": {
     "Thalasseus maximus": 2445,
@@ -124,6 +124,48 @@
     "GEODETIC_DATUM_INVALID": 76,
     "SUSPECTED_NEGATED_LONGITUDE": 1
   },
+  "municipalities": {
+    "validation_source": "API de Localidades do IBGE (UF 35)",
+    "records_with_validated_municipality": 3182,
+    "municipality_counts": {
+      "Peruíbe": 564,
+      "Praia Grande": 502,
+      "Bertioga": 320,
+      "Itanhaém": 266,
+      "Ubatuba": 242,
+      "São Sebastião": 222,
+      "Ilha Comprida": 169,
+      "Ilhabela": 159,
+      "São Vicente": 154,
+      "Cananéia": 140,
+      "Santos": 136,
+      "Guarujá": 115,
+      "Caraguatatuba": 70,
+      "Cubatão": 59,
+      "Mongaguá": 54,
+      "Iguape": 3,
+      "Bananal": 1,
+      "São Bernardo do Campo": 1,
+      "Ubarana": 1,
+      "Promissão": 1,
+      "Guararema": 1,
+      "Itariri": 1,
+      "Pindamonhangaba": 1
+    },
+    "municipality_source_counts": {
+      "county": 2664,
+      "level2Name (GBIF)": 344,
+      "municipality": 174
+    },
+    "municipality_status_counts": {
+      "validado_IBGE": 3182,
+      "sem_informacao_municipal": 158,
+      "georreferencia_nao_validada": 3,
+      "conflito_entre_campos": 3,
+      "nome_nao_validado_IBGE": 1
+    },
+    "note": "Prioridade: municipality, depois county; level2Name só é aceito como georreferência administrativa GBIF quando level2Gid indica São Paulo e coordinateQuality é accepted. Divergências são mantidas sem atribuição."
+  },
   "date_coverage": {
     "earliest": "1901-05-21",
     "latest": "2026-10-27",
@@ -143,6 +185,6 @@
     "records_above_reference": 98,
     "note": "Validação automática por limites mínimos históricos. A comparação integral por gbifID foi realizada na primeira atualização."
   },
-  "methodology": "Todos os registros que passaram pelos filtros taxonômico, geográfico e de status são preservados. Registros com problemas de datum geodésico ou longitude suspeita permanecem na base, mas não são exibidos no mapa até revisão. Registros na mesma data e coordenadas não são automaticamente deduplicados.",
+  "methodology": "Todos os registros que passaram pelos filtros taxonômico, geográfico e de status são preservados. Registros com problemas de datum geodésico ou longitude suspeita permanecem na base, mas não são exibidos no mapa até revisão. Registros na mesma data e coordenadas não são automaticamente deduplicados. A identificação municipal prioriza municipality e county; level2Name só é aceito como georreferência administrativa GBIF quando level2Gid indica São Paulo e as coordenadas estão aprovadas. Divergências e nomes não reconhecidos pelo IBGE não recebem município.",
   "publication_status": "published_after_validation"
 }
