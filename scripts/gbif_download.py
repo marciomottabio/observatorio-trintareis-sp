@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Solicita um download GBIF, extrai o SIMPLE_CSV e produz diagnóstico.
+"""Solicita um download GBIF, extrai o Darwin Core Archive e produz diagnóstico.
 
 Os dados baixados são candidatos e não são publicados no dashboard
 automaticamente. A comparação inicial usa o CSV de referência de 3.249
@@ -61,7 +61,7 @@ def main() -> int:
         "creator": user,
         "notification_address": [email],
         "sendNotification": True,
-        "format": "SIMPLE_CSV",
+        "format": "DWCA",
         "checklistKey": CHECKLIST_KEY,
         "predicate": predicate(),
     }
@@ -145,7 +145,7 @@ def main() -> int:
         extracted_path = raw_dir / Path(member).name
         extracted_path.write_bytes(archive.read(member))
 
-    # GBIF SIMPLE_CSV é tabulado; ocorrência.txt é a tabela principal.
+    # Darwin Core Archive: occurrence.txt inclui os termos geográficos completos.
     df = pd.read_csv(extracted_path, sep="\t", low_memory=False, dtype={"gbifID": "string"})
     if df.empty:
         raise RuntimeError("A extração GBIF retornou zero registros.")
