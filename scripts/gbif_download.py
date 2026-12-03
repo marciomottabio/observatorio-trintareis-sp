@@ -58,6 +58,8 @@ def main() -> int:
         return 2
 
     request_body = {
+        "creator": user,
+        "notification_address": [email],
         "sendNotification": True,
         "format": "SIMPLE_CSV",
         "checklistKey": CHECKLIST_KEY,
@@ -70,7 +72,11 @@ def main() -> int:
         headers={"Content-Type": "application/json"},
         timeout=60,
     )
-    response.raise_for_status()
+    if not response.ok:
+        raise RuntimeError(
+            f"GBIF respondeu HTTP {response.status_code} em {response.url}. "
+            f"Resposta: {response.text[:2000]}"
+        )
     download_key = response.text.strip().strip('"')
 
     deadline = time.time() + 60 * 60
