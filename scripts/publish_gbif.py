@@ -25,6 +25,99 @@ ALLOWED = set(BASELINE_SPECIES)
 SISBIO_KEY = "ffe38a37-d659-4b1a-a935-5a5264e3cc0a"
 SISBIO_DOI = "10.71819/wrldzz"
 
+IBGE_API = "https://servicodados.ibge.gov.br/api/v1/localidades/estados/35/municipios"
+FALLBACK_SP_MUNICIPALITIES = {
+    "Bananal", "Bertioga", "Cananéia", "Caraguatatuba", "Cubatão",
+    "Guararema", "Guarujá", "Iguape", "Ilha Comprida", "Ilhabela",
+    "Itanhaém", "Itariri", "Mongaguá", "Pindamonhangaba", "Peruíbe",
+    "Praia Grande", "Promissão", "Santos", "São Bernardo do Campo",
+    "São Sebastião", "São Vicente", "Ubarana", "Ubatuba",
+}
+
+
+def ibge_municipality_names() -> tuple[set[str], str]:
+    """Obtém nomes oficiais do IBGE; usa fallback restrito se a API falhar."""
+    try:
+        response = requests.get(IBGE_API, timeout=20, headers={
+            "User-Agent": "ObservatorioTrintareisSP/1.0"
+        })
+        response.raise_for_status()
+        payload = response.json()
+        names = {str(item.get("nome", "")).strip() for item in payload if item.get("nome")}
+        if names:
+            return names, "API de Localidades do IBGE (UF 35)"
+    except (requests.RequestException, ValueError, TypeError):
+        pass
+    return set(FALLBACK_SP_MUNICIPALITIES), "lista de contingência documentada para os nomes desta extração"
+
+
+def assign_municipalities(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Resolve município sem confundir município informado e georreferência GBIF."""
+    names, validation_source = ibge_municipality_names()
+    text_cols = ["municipality", "county", "level2Name"]
+    for col in text_cols:
+        if col not in df:
+            df[col] = ""
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    resolved, sources, statuses = [], [], []
+    for row in df.itertuples(index=False):
+        municipality = getattr(row, "municipality", "") or ""
+        county = getattr(row, "county", "") or ""
+        level2 = getattr(row, "level2Name", "") or ""
+        supplied = [v for v in (municipality, county) if v]
+        if len(set(supplied)) > 1 or (supplied and level2 and supplied[0] != level2):
+            resolved.append("")
+            sources.append("")
+            statuses.append("conflito_entre_campos")
+            continue
+
+        candidate = municipality or county
+        source = "municipality" if municipality else ("county" if county else "")
+        if not candidate and level2:
+            gid = str(getattr(row, "level2Gid", "") or "")
+            coordinate_quality = str(getattr(row, "coordinateQuality", "") or "")
+            if gid.startswith("BRA.25.") and coordinate_quality == "accepted":
+                candidate, source = level2, "level2Name (GBIF)"
+            else:
+                resolved.append("")
+                sources.append("")
+                statuses.append("georreferencia_nao_validada")
+                continue
+
+        if not candidate:
+            resolved.append("")
+            sources.append("")
+            statuses.append("sem_informacao_municipal")
+        elif candidate in names:
+            resolved.append(candidate)
+            sources.append(source)
+            statuses.append("validado_IBGE")
+        else:
+            resolved.append("")
+            sources.append(source)
+            statuses.append("nome_nao_validado_IBGE")
+
+    df["municipalityName"] = resolved
+    df["municipalitySource"] = sources
+    df["municipalityStatus"] = statuses
+    counts = {
+        "validation_source": validation_source,
+        "records_with_validated_municipality": int(df["municipalityName"].ne("").sum()),
+        "municipality_counts": {
+            str(k): int(v) for k, v in df.loc[df["municipalityName"].ne(""), "municipalityName"].value_counts().items()
+        },
+        "municipality_source_counts": {
+            str(k): int(v) for k, v in df.loc[df["municipalityName"].ne(""), "municipalitySource"].value_counts().items()
+        },
+        "municipality_status_counts": {
+            str(k): int(v) for k, v in df["municipalityStatus"].value_counts().items()
+        },
+        "note": "Prioridade: municipality, depois county; level2Name só é aceito como georreferência administrativa GBIF quando level2Gid indica São Paulo e coordinateQuality é accepted. Divergências são mantidas sem atribuição."
+    }
+    return df, counts
+
+
 
 def main() -> None:
     candidates = sorted(
@@ -74,6 +167,7 @@ def main() -> None:
     df["coordinateQuality"] = "accepted"
     df.loc[~has_coordinates, "coordinateQuality"] = "missing_or_invalid"
     df.loc[coordinate_review & has_coordinates, "coordinateQuality"] = "review_required"
+    df, municipality_metadata = assign_municipalities(df)
 
     OUT.mkdir(parents=True, exist_ok=True)
     records = json.loads(df.to_json(orient="records", force_ascii=False))
@@ -162,6 +256,7 @@ def main() -> None:
         "record_licenses": license_counts,
         "coordinate_quality": coordinate_counts,
         "coordinate_issues": issue_counts,
+        "municipalities": municipality_metadata,
         "date_coverage": {
             "earliest": dates.min().date().isoformat() if dates.notna().any() else None,
             "latest": dates.max().date().isoformat() if dates.notna().any() else None,
@@ -184,7 +279,7 @@ def main() -> None:
             "records_above_reference": int(len(df) - BASELINE_TOTAL),
             "note": "Validação automática por limites mínimos históricos. A comparação integral por gbifID foi realizada na primeira atualização."
         },
-        "methodology": "Todos os registros que passaram pelos filtros taxonômico, geográfico e de status são preservados. Registros com problemas de datum geodésico ou longitude suspeita permanecem na base, mas não são exibidos no mapa até revisão. Registros na mesma data e coordenadas não são automaticamente deduplicados.",
+        "methodology": "Todos os registros que passaram pelos filtros taxonômico, geográfico e de status são preservados. Registros com problemas de datum geodésico ou longitude suspeita permanecem na base, mas não são exibidos no mapa até revisão. Registros na mesma data e coordenadas não são automaticamente deduplicados. A identificação municipal prioriza municipality e county; level2Name só é aceito como georreferência administrativa GBIF quando level2Gid indica São Paulo e as coordenadas estão aprovadas. Divergências e nomes não reconhecidos pelo IBGE não recebem município.",
         "publication_status": "published_after_validation",
     }
     (OUT / "metadata.json").write_text(
