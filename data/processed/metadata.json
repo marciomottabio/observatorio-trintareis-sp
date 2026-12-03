@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-03T01:35:48.359485+00:00",
+  "download_key": "0029868-261118162104854",
+  "download_doi": "10.15468/dl.gmpgeh",
+  "download_url": "https://www.gbif.org/occurrence/download/0029868-261118162104854",
+  "records": 3347,
+  "species_records": {
+    "Thalasseus maximus": 2445,
+    "Sterna hirundinacea": 683,
+    "Thalasseus acuflavidus": 219
+  },
+  "countryCode": "BR",
+  "stateProvince": "São Paulo",
+  "dataset_records": {
+    "4fa7b334-ce0d-4e88-aaae-2e0c138d049e": 2663,
+    "50c9509d-22c7-4a22-a47d-8c48425ef4a7": 399,
+    "ffe38a37-d659-4b1a-a935-5a5264e3cc0a": 269,
+    "8a863029-f435-446a-821e-275f4f641165": 11,
+    "db44543f-c1f5-4241-b9ab-1ed1c1b4ece1": 3,
+    "f1ee08ba-d1a7-45e4-b3a2-9d1e8424859e": 1,
+    "96c93a1e-f762-11e1-a439-00145eb45e9a": 1
+  },
+  "coordinate_quality": {
+    "accepted": 3269,
+    "review_required": 76,
+    "missing_or_invalid": 2
+  },
+  "records_with_repeated_event_date_and_coordinates": 448,
+  "sisbio_dataset": {
+    "dataset_key": "ffe38a37-d659-4b1a-a935-5a5264e3cc0a",
+    "title": "Dados de ocorrência de espécies do Sistema de Autorização e Informações de Biodiversidade (SISBio) do ICMBio",
+    "doi": "10.71819/wrldzz",
+    "url": "https://ipt.icmbio.gov.br/resource?r=sisbio_ocorrencia",
+    "license": "CC-BY 4.0"
+  },
+  "reference_comparison": {
+    "reference_total": 3249,
+    "records_above_reference": 98,
+    "note": "Validação automática por limites mínimos históricos. A comparação integral por gbifID foi realizada na primeira atualização."
+  },
+  "methodology": "Todos os registros que passaram pelos filtros taxonômico, geográfico e de status são preservados. Registros com problemas de datum geodésico ou longitude suspeita permanecem na base, mas não são exibidos no mapa até revisão. Registros na mesma data e coordenadas não são automaticamente deduplicados.",
+  "publication_status": "published_after_validation"
+}
