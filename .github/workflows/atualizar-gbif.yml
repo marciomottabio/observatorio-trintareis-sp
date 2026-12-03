@@ -1,24 +1,33 @@
-name: Atualizar GBIF (validação inicial pendente)
+name: Atualizar e publicar dados GBIF
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - "scripts/gbif_download.py"
+      - "scripts/publish_gbif.py"
+      - ".github/workflows/atualizar-gbif.yml"
   schedule:
     - cron: "17 8 * * 1"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: gbif-update
+  cancel-in-progress: false
 
 jobs:
-  download:
+  download-and-publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
       - name: Verificar credenciais
         env:
           GBIF_USER: ${{ secrets.GBIF_USER }}
@@ -28,15 +37,30 @@ jobs:
           test -n "$GBIF_USER" || (echo "GBIF_USER não configurado" && exit 1)
           test -n "$GBIF_PASSWORD" || (echo "GBIF_PASSWORD não configurado" && exit 1)
           test -n "$GBIF_EMAIL" || (echo "GBIF_EMAIL não configurado" && exit 1)
-      - name: Solicitar download GBIF
+      - name: Solicitar e baixar extração GBIF
         env:
           GBIF_USER: ${{ secrets.GBIF_USER }}
           GBIF_PASSWORD: ${{ secrets.GBIF_PASSWORD }}
           GBIF_EMAIL: ${{ secrets.GBIF_EMAIL }}
         run: python scripts/gbif_download.py
-      - name: Guardar extração como artefato para inspeção
+      - name: Validar e preparar dados para o dashboard
+        run: python scripts/publish_gbif.py
+      - name: Guardar extração e relatório de validação
         uses: actions/upload-artifact@v4
         with:
-          name: gbif-download-candidate
-          path: data/raw/
+          name: gbif-download-validado
+          path: |
+            data/raw/
+            data/processed/
           retention-days: 30
+      - name: Publicar arquivos processados no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/processed/occurrences.json data/processed/metadata.json
+          if git diff --cached --quiet; then
+            echo "Os dados processados não mudaram; nenhuma publicação necessária."
+          else
+            git commit -m "Atualiza dados de ocorrência do GBIF"
+            git push
+          fi
