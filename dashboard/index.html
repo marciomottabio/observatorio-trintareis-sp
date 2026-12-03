@@ -49,7 +49,7 @@
       <article class="kpi"><span>Registros filtrados</span><strong id="kpiRecords">—</strong></article>
       <article class="kpi"><span>Espécies</span><strong id="kpiSpecies">—</strong></article>
       <article class="kpi"><span>Indivíduos reportados*</span><strong id="kpiIndividuals">—</strong></article>
-      <article class="kpi"><span>Municípios informados</span><strong id="kpiMunicipalities">—</strong></article>
+      <article class="kpi"><span>Municípios identificados</span><strong id="kpiMunicipalities">—</strong></article>
     </section>
     <p class="note">* Soma de <code>individualCount</code> nas ocorrências com contagem informada. Não representa estimativa populacional.</p>
 
@@ -67,6 +67,18 @@
     <section class="panel">
       <p class="eyebrow">COMPOSIÇÃO</p><h2>Registros por espécie</h2>
       <div id="speciesSummary" class="species-summary"></div>
+    </section>
+
+    <section class="panel">
+      <p class="eyebrow">DISTRIBUIÇÃO ADMINISTRATIVA</p><h2>Registros por município</h2>
+      <p class="note">São contabilizados apenas nomes reconhecidos na relação oficial de municípios do estado de São Paulo. A origem do nome é indicada na tabela: municipality e county são campos do registro; level2Name é uma georreferência administrativa fornecida pelo GBIF.</p>
+      <p id="municipalityStatus" class="muted">Calculando municípios…</p>
+      <div class="table-scroll">
+        <table class="source-table">
+          <thead><tr><th>Município</th><th>Registros</th><th>Origem da identificação</th></tr></thead>
+          <tbody id="municipalityRows"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="panel">
