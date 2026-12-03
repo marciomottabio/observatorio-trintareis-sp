@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Observatório dos Trinta-réis de São Paulo: registros de ocorrência e distribuição publicados no GBIF.">
+  <title>Observatório dos Trinta-réis de São Paulo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">PROJETO TRINTA-RÉIS · SÃO PAULO</p>
+      <h1>Observatório dos Trinta-réis</h1>
+      <p class="intro">Registros de ocorrência, distribuição geográfica e sazonalidade das espécies no litoral paulista.</p>
+      <p class="source">Fonte principal: Global Biodiversity Information Facility (GBIF)</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="filters" aria-label="Filtros do observatório">
+      <label>Espécie
+        <select id="speciesFilter"><option value="">Todas as espécies</option></select>
+      </label>
+      <label>Ano inicial
+        <select id="yearStart"><option value="">Todos</option></select>
+      </label>
+      <label>Ano final
+        <select id="yearEnd"><option value="">Todos</option></select>
+      </label>
+      <label>Mês
+        <select id="monthFilter">
+          <option value="">Todos os meses</option>
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+          <option value="3">Março</option><option value="4">Abril</option>
+          <option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option>
+          <option value="9">Setembro</option><option value="10">Outubro</option>
+          <option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+      </label>
+      <button id="clearFilters" class="secondary">Limpar filtros</button>
+    </section>
+
+    <section class="kpis" aria-live="polite">
+      <article class="kpi"><span>Registros filtrados</span><strong id="kpiRecords">—</strong></article>
+      <article class="kpi"><span>Espécies</span><strong id="kpiSpecies">—</strong></article>
+      <article class="kpi"><span>Indivíduos reportados*</span><strong id="kpiIndividuals">—</strong></article>
+      <article class="kpi"><span>Municípios informados</span><strong id="kpiMunicipalities">—</strong></article>
+    </section>
+    <p class="note">* Soma de <code>individualCount</code> nas ocorrências com contagem informada. Não representa estimativa populacional.</p>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">DISTRIBUIÇÃO ESPACIAL</p><h2>Registros no estado de São Paulo</h2></div><span id="mapStatus" class="muted">Carregando dados…</span></div>
+      <div id="map" role="application" aria-label="Mapa interativo dos registros de trinta-réis"></div>
+      <p class="note">Pontos representam registros georreferenciados. A ausência de pontos em uma área não comprova ausência das espécies.</p>
+    </section>
+
+    <section class="charts">
+      <article class="panel"><p class="eyebrow">DINÂMICA TEMPORAL</p><h2>Registros por ano</h2><canvas id="yearChart" height="230"></canvas></article>
+      <article class="panel"><p class="eyebrow">SAZONALIDADE</p><h2>Registros por mês</h2><canvas id="monthChart" height="230"></canvas></article>
+    </section>
+
+    <section class="panel">
+      <p class="eyebrow">COMPOSIÇÃO</p><h2>Registros por espécie</h2>
+      <div id="speciesSummary" class="species-summary"></div>
+    </section>
+
+    <section class="panel">
+      <p class="eyebrow">TRANSPARÊNCIA</p><h2>Dados e metodologia</h2>
+      <p id="dataStatus">Aguardando arquivo de dados processados.</p>
+      <div class="metadata" id="metadata"></div>
+      <p class="note">Os dados são registros publicados no GBIF. Podem existir observações repetidas do mesmo grupo de aves em datas ou fontes distintas. Leia a metodologia antes de interpretar contagens como tendência de abundância.</p>
+      <a href="https://www.gbif.org/" target="_blank" rel="noopener">Global Biodiversity Information Facility (GBIF)</a>
+    </section>
+    <footer>Observatório dos Trinta-réis · Projeto Trinta-réis</footer>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
