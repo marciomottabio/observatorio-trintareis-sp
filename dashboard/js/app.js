@@ -8,6 +8,60 @@ const el = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("pt-BR").format(n ?? 0);
 const value = (r, keys) => { for (const k of keys) if (r[k] !== undefined && r[k] !== null && r[k] !== "") return r[k]; return null; };
 
+function addMetric(container, label, number, detail=""){
+  const card=document.createElement("div");card.className="quality-card";
+  const strong=document.createElement("strong");strong.textContent=fmt(number);
+  const title=document.createElement("span");title.textContent=label;
+  card.append(strong,title);
+  if(detail){const small=document.createElement("small");small.textContent=detail;card.append(small);}
+  container.append(card);
+}
+function renderTransparency(meta){
+  const sources=meta.dataset_sources||[];
+  const tbody=el("sourceRows");tbody.replaceChildren();
+  sources.forEach(source=>{
+    const tr=document.createElement("tr");
+    const titleCell=document.createElement("td");
+    const titleLink=document.createElement("a");
+    titleLink.href=source.dataset_url||("https://www.gbif.org/dataset/"+source.dataset_key);
+    titleLink.target="_blank";titleLink.rel="noopener";titleLink.textContent=source.title||"Conjunto sem título no catálogo";
+    titleCell.append(titleLink);
+    const key=document.createElement("small");key.className="dataset-key";key.textContent=source.dataset_key||"";titleCell.append(key);
+    const publisher=document.createElement("td");publisher.textContent=source.publisher||"Não informado";
+    const count=document.createElement("td");count.className="numeric";count.textContent=fmt(source.record_count);
+    const license=document.createElement("td");license.textContent=source.license_label||"Não informada";
+    tr.append(titleCell,publisher,count,license);tbody.append(tr);
+  });
+  el("sourceStatus").textContent=sources.length
+    ? sources.length+" conjuntos de dados identificados · "+fmt(sources.reduce((sum,s)=>sum+(s.record_count||0),0))+" registros contabilizados."
+    : "Os metadados dos conjuntos de dados não estão disponíveis nesta extração.";
+  const quality=el("qualitySummary");quality.replaceChildren();
+  const q=meta.coordinate_quality||{};
+  addMetric(quality,"Registros na base",meta.records||0,"Todos os registros aprovados");
+  addMetric(quality,"Coordenadas aceitas",q.accepted||0,"Representadas no mapa");
+  addMetric(quality,"Coordenadas em revisão",q.review_required||0,"Mantidas na base; não plotadas");
+  addMetric(quality,"Sem coordenadas válidas",q.missing_or_invalid||0,"Mantidas na base; não plotadas");
+  const details=el("methodologyDetails");details.replaceChildren();
+  const date=meta.date_coverage||{};
+  const issue=meta.coordinate_issues||{};
+  const paragraphs=[
+    "Período coberto pelos registros com data válida: "+(date.earliest||"não informado")+" a "+(date.latest||"não informado")+". Registros sem data válida: "+fmt(date.missing_or_invalid||0)+".",
+    "Sinalizações espaciais do GBIF: datum geodésico inválido em "+fmt(issue.GEODETIC_DATUM_INVALID||0)+" registros; possível longitude com sinal invertido em "+fmt(issue.SUSPECTED_NEGATED_LONGITUDE||0)+" registros. Um registro pode apresentar mais de uma sinalização.",
+    "Há "+fmt(meta.records_with_repeated_event_date_and_coordinates||0)+" registros além da primeira ocorrência em combinações repetidas de data e coordenadas. Essa coincidência não foi usada como critério de exclusão."
+  ];
+  paragraphs.forEach(text=>{const p=document.createElement("p");p.textContent=text;details.append(p);});
+  const basis=meta.basis_of_record||{};
+  const basisText=Object.entries(basis).map(([k,v])=>k+": "+fmt(v)).join(" · ");
+  if(basisText){const p=document.createElement("p");p.textContent="Natureza dos registros (basisOfRecord): "+basisText+".";details.append(p);}
+  const citation=el("downloadCitation");citation.replaceChildren();
+  if(meta.download_doi){
+    const a=document.createElement("a");a.href="https://doi.org/"+meta.download_doi;a.target="_blank";a.rel="noopener";a.textContent="DOI da extração GBIF: "+meta.download_doi;
+    citation.append(a);
+    const suffix=document.createTextNode(" · Download "+(meta.download_key||"")+" · Extração em "+(meta.generated_at||"data não informada")+".");
+    citation.append(suffix);
+  }else citation.textContent="DOI da extração GBIF não informado.";
+}
+
 function initMap(){
   map = L.map("map").setView([-24.35,-46.65],7);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
@@ -58,7 +112,7 @@ async function load(){
     ["speciesFilter","yearStart","yearEnd","monthFilter"].forEach(id=>el(id).addEventListener("change",render));
     el("clearFilters").addEventListener("click",()=>{["speciesFilter","yearStart","yearEnd","monthFilter"].forEach(id=>el(id).value="");render();});
     render();el("dataStatus").textContent=fmt(records.length)+" registros no arquivo processado.";
-    const meta=await fetch(META_URL);if(meta.ok){const m=await meta.json();const review=m.coordinate_quality?.review_required||0;const missing=m.coordinate_quality?.missing_or_invalid||0;el("metadata").textContent="Última atualização: "+(m.generated_at||"não informada")+" · Registros: "+fmt(m.records||records.length)+" · Download GBIF: "+(m.download_key||"não informado")+" · DOI: "+(m.download_doi||"não informado")+" · Coordenadas em revisão: "+fmt(review+missing);}
+    const meta=await fetch(META_URL);if(meta.ok){const m=await meta.json();const review=m.coordinate_quality?.review_required||0;const missing=m.coordinate_quality?.missing_or_invalid||0;el("metadata").textContent="Última atualização: "+(m.generated_at||"não informada")+" · Registros: "+fmt(m.records||records.length)+" · Download GBIF: "+(m.download_key||"não informado")+" · DOI: "+(m.download_doi||"não informado")+" · Coordenadas em revisão ou ausentes: "+fmt(review+missing);renderTransparency(m);}
   }catch(error){el("mapStatus").textContent="Dados ainda não publicados";el("dataStatus").textContent=error.message+" A interface está pronta, mas não exibe valores demonstrativos.";}
 }
 document.addEventListener("DOMContentLoaded",load);
