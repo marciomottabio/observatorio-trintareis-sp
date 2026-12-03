@@ -47,9 +47,9 @@ def main() -> int:
         return 2
 
     request_body = {
-        "creator": user,
-        "notification_address": [email],
+        "sendNotification": True,
         "format": "SIMPLE_CSV",
+        "checklistKey": CHECKLIST_KEY,
         "predicate": predicate(),
     }
     response = requests.post(
@@ -90,12 +90,21 @@ def main() -> int:
     zip_path = raw_dir / f"gbif-{download_key}.zip"
     zip_path.write_bytes(zip_response.content)
 
+    import zipfile
+    with zipfile.ZipFile(zip_path) as archive:
+        csv_names = [n for n in archive.namelist() if n.lower().endswith(".csv")]
+        if not csv_names:
+            raise RuntimeError("O ZIP GBIF não contém arquivo CSV.")
+        archive.extract(csv_names[0], raw_dir)
+        extracted_csv = raw_dir / csv_names[0]
+
     metadata = {
         "download_key": download_key,
         "download_url": f"https://www.gbif.org/occurrence/download/{download_key}",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "status": status,
         "request": request_body,
+        "extracted_csv": str(extracted_csv),
         "note": "Aguardando validação contra CSV de referência; não publicar sem aprovação.",
     }
     Path("data/raw/latest-download-metadata.json").write_text(
