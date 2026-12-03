@@ -43,7 +43,7 @@ def predicate() -> dict:
             {
                 "type": "in",
                 "key": "TAXON_KEY",
-                "value": TAXON_KEYS,
+                "values": TAXON_KEYS,
                 "checklistKey": CHECKLIST_KEY,
             },
         ],
