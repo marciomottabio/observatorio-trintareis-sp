@@ -7,7 +7,7 @@ const SPECIES_COLORS = {
   "Thalasseus acuflavidus": "#d89a43",
   "Sterna hirundinacea": "#5575a5"
 };
-let records = [], datasetNames = {}, map, layer, yearChart, monthChart, monthSpeciesChart, sourceChart;
+let records = [], datasetNames = {}, map, layer, yearChart, monthChart, monthSpeciesChart, sourceChart, municipalityChart, decadeChart, mapLegend;
 
 const el = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("pt-BR").format(n ?? 0);
@@ -80,6 +80,17 @@ function initMap(){
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   layer = L.markerClusterGroup ? L.markerClusterGroup() : L.layerGroup();
   layer.addTo(map);
+  mapLegend = L.control({position:"bottomright"});
+  mapLegend.onAdd = function(){
+    const div=L.DomUtil.create("div","species-legend");
+    div.innerHTML='<strong>Espécies</strong>'+
+      '<span><i style="background:#176b67"></i><em>Thalasseus maximus</em></span>'+
+      '<span><i style="background:#d89a43"></i><em>Thalasseus acuflavidus</em></span>'+
+      '<span><i style="background:#5575a5"></i><em>Sterna hirundinacea</em></span>';
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  };
+  mapLegend.addTo(map);
 }
 function yearOf(r){
   const direct=Number(value(r,["year"]));
@@ -154,8 +165,8 @@ function makeChart(canvas,labels,datasets,options={}){
       },...(options.extra||{})}});
 }
 function destroyCharts(){
-  [yearChart,monthChart,monthSpeciesChart,sourceChart].forEach(c=>{if(c)c.destroy();});
-  yearChart=monthChart=monthSpeciesChart=sourceChart=null;
+  [yearChart,monthChart,monthSpeciesChart,sourceChart,municipalityChart,decadeChart].forEach(c=>{if(c)c.destroy();});
+  yearChart=monthChart=monthSpeciesChart=sourceChart=municipalityChart=decadeChart=null;
 }
 function renderCharts(rows){
   const years={};rows.forEach(r=>{const y=yearOf(r);if(y)years[y]=(years[y]||0)+1;});
@@ -177,6 +188,32 @@ function renderCharts(rows){
   sourceChart=makeChart(el("sourceChart"),sourceEntries.map(x=>sourceLabel(x[0])),[{label:"Registros",data:sourceEntries.map(x=>x[1]),backgroundColor:"rgba(85,117,165,.65)",borderColor:"#5575a5",borderWidth:1}],{
     legend:false,extra:{indexAxis:"y",scales:{x:{beginAtZero:true,ticks:{precision:0}},y:{ticks:{autoSkip:false}}}}
   });
+
+  const municipalityCounts={};
+  rows.forEach(r=>{const name=municipalityOf(r);if(name)municipalityCounts[name]=(municipalityCounts[name]||0)+1;});
+  const municipalityEntries=Object.entries(municipalityCounts).sort((a,b)=>b[1]-a[1]).slice(0,15).reverse();
+  municipalityChart=makeChart(el("municipalityChart"),municipalityEntries.map(x=>x[0]),[
+    {label:"Registros",data:municipalityEntries.map(x=>x[1]),backgroundColor:"rgba(23,107,103,.62)",borderColor:"#176b67",borderWidth:1}
+  ],{legend:false,extra:{indexAxis:"y",scales:{x:{beginAtZero:true,ticks:{precision:0}},y:{ticks:{autoSkip:false}}}}});
+
+  const decadeCounts={};
+  rows.forEach(r=>{
+    const y=yearOf(r);if(!y)return;
+    const decade=Math.floor(y/10)*10;
+    const key=decade+"–"+(decade+9);
+    const sp=speciesOf(r);
+    if(!decadeCounts[key])decadeCounts[key]={};
+    decadeCounts[key][sp]=(decadeCounts[key][sp]||0)+1;
+  });
+  const decadeLabels=Object.keys(decadeCounts).sort((a,b)=>Number(a.slice(0,4))-Number(b.slice(0,4)));
+  const decadeSpecies=[...new Set(rows.map(speciesOf))].sort();
+  decadeChart=makeChart(el("decadeChart"),decadeLabels,decadeSpecies.map(name=>({
+    label:name,
+    data:decadeLabels.map(label=>decadeCounts[label]?.[name]||0),
+    backgroundColor:SPECIES_COLORS[name]||"#657b80",
+    borderColor:SPECIES_COLORS[name]||"#657b80",
+    borderWidth:1
+  })),{legend:true});
 }
 function render(){
   const rows=filtered();
