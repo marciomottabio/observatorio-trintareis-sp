@@ -9,6 +9,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
+import requests
 
 RAW = Path("data/raw")
 OUT = Path("data/processed")
@@ -88,6 +89,38 @@ def main() -> None:
         {str(k): int(v) for k, v in df["datasetKey"].value_counts().items()}
         if "datasetKey" in df else {}
     )
+
+    def gbif_json(url: str):
+        try:
+            response = requests.get(url, timeout=20, headers={"User-Agent": "ObservatorioTrintareisSP/1.0"})
+            response.raise_for_status()
+            return response.json()
+        except (requests.RequestException, ValueError):
+            return {}
+
+    dataset_sources = []
+    for key, count in sorted(dataset_counts.items(), key=lambda item: item[1], reverse=True):
+        item = gbif_json(f"https://api.gbif.org/v1/dataset/{key}")
+        org_key = item.get("publishingOrganizationKey")
+        organization = gbif_json(f"https://api.gbif.org/v1/organization/{org_key}") if org_key else {}
+        dataset_sources.append({
+            "dataset_key": key,
+            "title": item.get("title") or "Metadados não disponíveis no catálogo GBIF",
+            "record_count": count,
+            "doi": item.get("doi"),
+            "license": item.get("license"),
+            "license_label": {
+                "CC_BY_4_0": "CC BY 4.0",
+                "CC_BY_NC_4_0": "CC BY-NC 4.0",
+                "CC0_1_0": "CC0 1.0",
+                "CC_BY_NC_ND_4_0": "CC BY-NC-ND 4.0",
+            }.get(item.get("license"), item.get("license") or "Não informado nos metadados"),
+            "publisher": organization.get("title") or organization.get("endorsedBy") or None,
+            "dataset_url": f"https://www.gbif.org/dataset/{key}",
+            "homepage": item.get("homepage"),
+            "type": item.get("type"),
+        })
+
     coordinate_counts = {
         str(k): int(v) for k, v in df["coordinateQuality"].value_counts().items()
     }
@@ -96,6 +129,18 @@ def main() -> None:
         if {"eventDate", "decimalLatitude", "decimalLongitude"}.issubset(df.columns)
         else 0
     )
+    basis_counts = (
+        {str(k): int(v) for k, v in df["basisOfRecord"].fillna("Não informado").value_counts().items()}
+        if "basisOfRecord" in df else {}
+    )
+    license_counts = (
+        {str(k): int(v) for k, v in df["license"].fillna("Não informado").value_counts().items()}
+        if "license" in df else {}
+    )
+    issue_counts = {}
+    for token in ("GEODETIC_DATUM_INVALID", "SUSPECTED_NEGATED_LONGITUDE"):
+        issue_counts[token] = int(issues.str.contains(token, regex=False).sum())
+    dates = pd.to_datetime(df["eventDate"], errors="coerce") if "eventDate" in df else pd.Series(dtype="datetime64[ns]")
     metadata = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "download_key": download_meta.get("download_key"),
@@ -106,8 +151,21 @@ def main() -> None:
         "countryCode": "BR",
         "stateProvince": "São Paulo",
         "dataset_records": dataset_counts,
+        "dataset_sources": dataset_sources,
+        "basis_of_record": basis_counts,
+        "record_licenses": license_counts,
         "coordinate_quality": coordinate_counts,
+        "coordinate_issues": issue_counts,
+        "date_coverage": {
+            "earliest": dates.min().date().isoformat() if dates.notna().any() else None,
+            "latest": dates.max().date().isoformat() if dates.notna().any() else None,
+            "missing_or_invalid": int(dates.isna().sum()),
+        },
         "records_with_repeated_event_date_and_coordinates": repeated_location_date,
+        "records_with_uncertainty_over_1000m": (
+            int((pd.to_numeric(df["coordinateUncertaintyInMeters"], errors="coerce") > 1000).sum())
+            if "coordinateUncertaintyInMeters" in df else None
+        ),
         "sisbio_dataset": {
             "dataset_key": SISBIO_KEY,
             "title": "Dados de ocorrência de espécies do Sistema de Autorização e Informações de Biodiversidade (SISBio) do ICMBio",
