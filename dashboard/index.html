@@ -73,8 +73,34 @@
       <p class="eyebrow">TRANSPARÊNCIA</p><h2>Dados e metodologia</h2>
       <p id="dataStatus">Aguardando arquivo de dados processados.</p>
       <div class="metadata" id="metadata"></div>
-      <p class="note">Os dados são registros publicados no GBIF. Podem existir observações repetidas do mesmo grupo de aves em datas ou fontes distintas. Leia a metodologia antes de interpretar contagens como tendência de abundância.</p>
-      <p class="note">Entre as fontes integradas está o conjunto <a href="https://ipt.icmbio.gov.br/resource?r=sisbio_ocorrencia" target="_blank" rel="noopener">Dados de ocorrência do SISBio/ICMBio</a>, disponibilizado sob licença CC BY 4.0. As coordenadas sinalizadas pelo GBIF por problemas de datum ou longitude são mantidas na base, mas ficam temporariamente fora do mapa até revisão.</p>
+
+      <h3>Conjuntos de dados de origem</h3>
+      <p class="note">A tabela identifica os conjuntos que contribuíram para esta extração. A quantidade corresponde ao número de registros de cada conjunto neste download, não ao total de registros disponíveis na fonte.</p>
+      <p id="sourceStatus" class="muted">Carregando metadados das fontes…</p>
+      <div class="table-scroll">
+        <table class="source-table">
+          <thead><tr><th>Conjunto de dados</th><th>Instituição publicadora</th><th>Registros</th><th>Licença</th></tr></thead>
+          <tbody id="sourceRows"></tbody>
+        </table>
+      </div>
+
+      <h3>Qualidade e tratamento dos registros</h3>
+      <div id="qualitySummary" class="quality-grid"></div>
+      <div id="methodologyDetails" class="methodology-details"></div>
+
+      <h3>Critérios de interpretação</h3>
+      <ul class="method-list">
+        <li>Um registro GBIF representa uma ocorrência documentada; não corresponde necessariamente a um indivíduo ou a uma observação independente.</li>
+        <li>A soma de <code>individualCount</code> considera apenas os registros com contagem informada e não deve ser interpretada como estimativa populacional.</li>
+        <li>Registros coincidentes em data e coordenadas são mantidos. Coincidência espacial e temporal, isoladamente, não comprova duplicidade.</li>
+        <li>As coordenadas sinalizadas pelo GBIF por problemas de datum geodésico ou possível inversão de longitude permanecem na base e nas análises tabulares, mas não são representadas no mapa até revisão.</li>
+        <li>Registros sem coordenadas ou com coordenadas fora dos limites válidos também permanecem na base, mas não são plotados.</li>
+        <li>Os gráficos e indicadores de registros incluem os dados aprovados, mesmo quando suas coordenadas não são exibidas no mapa.</li>
+      </ul>
+
+      <h3>Download e citação</h3>
+      <p id="downloadCitation" class="note">Aguardando DOI da extração GBIF.</p>
+      <p class="note">A fonte SISBio/ICMBio corresponde a registros de ocorrências informadas por pesquisadores no âmbito das autorizações e licenças do sistema. Consulte os <a href="https://ipt.icmbio.gov.br/resource?r=sisbio_ocorrencia" target="_blank" rel="noopener">metadados oficiais do SISBio</a> para descrição, histórico de versões e condições de uso.</p>
       <a href="https://www.gbif.org/" target="_blank" rel="noopener">Global Biodiversity Information Facility (GBIF)</a>
     </section>
     <footer>Observatório dos Trinta-réis · Projeto Trinta-réis</footer>
