@@ -47,3 +47,12 @@ main{padding:28px 0 50px}.filters{display:grid;grid-template-columns:repeat(4,mi
 #sourceChart{max-height:340px}
 @media(max-width:850px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.filters{grid-template-columns:1fr 1fr}.filters label{min-width:0}.filters select{font-size:.82rem}}
+
+/* Legenda cartográfica por espécie e novos painéis geográficos/históricos. */
+.species-legend{background:rgba(255,255,255,.96);padding:10px 12px;border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 5px rgba(0,0,0,.16);font-size:.72rem;color:var(--ink);line-height:1.5}
+.species-legend strong{display:block;margin-bottom:4px}
+.species-legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.species-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.species-legend em{font-style:italic}
+#municipalityChart,#decadeChart{max-width:100%;max-height:360px}
+@media(max-width:520px){.species-legend{font-size:.65rem;padding:7px 9px}}
